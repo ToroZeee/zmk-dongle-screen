@@ -318,17 +318,13 @@ static int st7789v_set_orientation(const struct device *dev,
 	case DISPLAY_ORIENTATION_ROTATED_90:
 		//tx_data |= (ST7789V_MADCTL_MY_BOTTOM_TO_TOP | ST7789V_MADCTL_MV_REVERSE_MODE);
 		tx_data |= (ST7789V_MADCTL_MY_BOTTOM_TO_TOP | ST7789V_MADCTL_MX_RIGHT_TO_LEFT | ST7789V_MADCTL_MV_REVERSE_MODE);
-		//x_offset = row_offset;
-		//y_offset = col_offset;
-		x_offset = data->y_offset;
-		y_offset = data->x_offset;
+		x_offset = row_offset;
+		y_offset = col_offset;
 		break;
 
 	case DISPLAY_ORIENTATION_ROTATED_180:
 		//tx_data |= (ST7789V_MADCTL_MY_BOTTOM_TO_TOP | ST7789V_MADCTL_MX_RIGHT_TO_LEFT);
 		tx_data |= (ST7789V_MADCTL_MY_BOTTOM_TO_TOP | ST7789V_MADCTL_MX_RIGHT_TO_LEFT | ST7789V_MADCTL_MX_RIGHT_TO_LEFT);
-		//x_offset = col_offset;
-		//y_offset = row_offset;
 		x_offset = col_offset;
 		y_offset = row_offset;
 		break;
@@ -336,10 +332,8 @@ static int st7789v_set_orientation(const struct device *dev,
 	case DISPLAY_ORIENTATION_ROTATED_270:
 		//tx_data |= (ST7789V_MADCTL_MX_RIGHT_TO_LEFT | ST7789V_MADCTL_MV_REVERSE_MODE);
 		tx_data |= (ST7789V_MADCTL_MV_REVERSE_MODE);
-		//x_offset = data->y_offset;
-		//y_offset = data->x_offset;
-		x_offset = row_offset;
-		y_offset = col_offset;
+		x_offset = data->y_offset;
+		y_offset = data->x_offset;
 		break;
 
 	default:
@@ -552,6 +546,28 @@ static int st7789v_init(const struct device *dev)
 	{
 		LOG_ERR("Failed to init display (%d)", ret);
 		return ret;
+	}
+
+	{
+		struct st7789v_data *data = dev->data;
+		uint16_t orig_x = data->x_offset;
+		uint16_t orig_y = data->y_offset;
+		static uint8_t zero_buf[240 * 2] = {0};
+		struct display_buffer_descriptor desc = {
+			.buf_size = sizeof(zero_buf),
+			.width = 240,
+			.height = 1,
+			.pitch = 240,
+		};
+
+		/* オフセットを一時的に0にしてパネル全領域 (240x320) を黒塗り */
+		data->x_offset = 0;
+		data->y_offset = 0;
+		for (int y = 0; y < 320; y++) {
+			st7789v_write(dev, 0, y, &desc, zero_buf);
+		}
+		data->x_offset = orig_x;
+		data->y_offset = orig_y;
 	}
 
 	ret = st7789v_exit_sleep(dev);
