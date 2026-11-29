@@ -72,7 +72,7 @@
            inversion-off;
            width = <135>;
            height = <240>;
-           x-offset = <20>;
+           x-offset = <53>;
            y-offset = <40>;
            vcom = <0x19>;
            gctrl = <0x35>;
