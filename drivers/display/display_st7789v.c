@@ -548,28 +548,6 @@ static int st7789v_init(const struct device *dev)
 		return ret;
 	}
 
-	{
-		struct st7789v_data *data = dev->data;
-		uint16_t orig_x = data->x_offset;
-		uint16_t orig_y = data->y_offset;
-		static uint8_t zero_buf[240 * 2] = {0};
-		struct display_buffer_descriptor desc = {
-			.buf_size = sizeof(zero_buf),
-			.width = 240,
-			.height = 1,
-			.pitch = 240,
-		};
-
-		/* オフセットを一時的に0にしてパネル全領域 (240x320) を黒塗り */
-		data->x_offset = 0;
-		data->y_offset = 0;
-		for (int y = 0; y < 320; y++) {
-			st7789v_write(dev, 0, y, &desc, zero_buf);
-		}
-		data->x_offset = orig_x;
-		data->y_offset = orig_y;
-	}
-
 	ret = st7789v_exit_sleep(dev);
 	if (ret < 0)
 	{
