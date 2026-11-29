@@ -3,6 +3,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include <zephyr/drivers/display.h>
 
 #include "custom_status_screen.h"
 
@@ -38,6 +39,23 @@ lv_style_t global_style;
 
 lv_obj_t *zmk_display_status_screen()
 {
+    const struct device *display = DEVICE_DT_GET(DT_CHOSEN(zephyr_display));
+    if (device_is_ready(display)) {
+#ifdef CONFIG_DONGLE_SCREEN_HORIZONTAL
+#ifdef CONFIG_DONGLE_SCREEN_FLIPPED
+        display_set_orientation(display, DISPLAY_ORIENTATION_ROTATED_90);
+#else
+        display_set_orientation(display, DISPLAY_ORIENTATION_ROTATED_270);
+#endif
+#else
+#ifdef CONFIG_DONGLE_SCREEN_FLIPPED
+        display_set_orientation(display, DISPLAY_ORIENTATION_NORMAL);
+#else
+        display_set_orientation(display, DISPLAY_ORIENTATION_ROTATED_180);
+#endif
+#endif
+    }
+
     lv_obj_t *screen;
 
     screen = lv_obj_create(NULL);
