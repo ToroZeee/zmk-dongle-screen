@@ -42,21 +42,19 @@ lv_obj_t *zmk_display_status_screen()
     lv_obj_t *screen;
 
     screen = lv_obj_create(NULL);
-    lv_obj_add_flag(screen, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
     lv_obj_set_style_bg_color(screen, lv_color_hex(0x000000), LV_PART_MAIN);
-    //lv_obj_set_style_bg_opa(screen, 255, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(screen, LV_OPA_COVER, LV_PART_MAIN);
 
-    /* 下側1/3の未描画ノイズ領域まで強制的に覆う黒い背景パネル */
-    lv_obj_t *bg_panel = lv_obj_create(screen);
-    lv_obj_remove_style_all(bg_panel);
-    lv_obj_set_size(bg_panel, 240, 240);
-    lv_obj_set_pos(bg_panel, 0, 0);
-    lv_obj_set_style_bg_color(bg_panel, lv_color_hex(0x000000), LV_PART_MAIN);
-    lv_obj_set_style_bg_opa(bg_panel, LV_OPA_COVER, LV_PART_MAIN);
+    /* 0.96インチ (160x80) 用に全体を約56%縮小するための仮想コンテナ (280x140) */
+    lv_obj_t *container = lv_obj_create(screen);
+    lv_obj_remove_style_all(container);
+    lv_obj_set_size(container, 280, 140);
+    lv_obj_set_pos(container, 0, 0);
+    lv_obj_set_style_transform_pivot_x(container, 0, 0);
+    lv_obj_set_style_transform_pivot_y(container, 0, 0);
+    lv_obj_set_style_transform_zoom(container, 145, 0); /* 256 = 100%, 145 = 約56% */
 
     lv_style_init(&global_style);
-    // lv_style_set_text_font(&global_style, &lv_font_unscii_8); // ToDo: Font is not recognized
     lv_style_set_text_color(&global_style, lv_color_white());
     lv_style_set_text_letter_space(&global_style, 1);
     lv_style_set_text_line_space(&global_style, 1);
