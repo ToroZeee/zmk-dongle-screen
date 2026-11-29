@@ -316,8 +316,12 @@ static int st7789v_set_orientation(const struct device *dev,
 		break;
 
 	case DISPLAY_ORIENTATION_ROTATED_90:
+#if IS_ENABLED(CONFIG_SHIELD_DONGLE_SCREEN_096)
+		tx_data |= (ST7789V_MADCTL_MY_BOTTOM_TO_TOP | ST7789V_MADCTL_MV_REVERSE_MODE);
+#else
 		//tx_data |= (ST7789V_MADCTL_MY_BOTTOM_TO_TOP | ST7789V_MADCTL_MV_REVERSE_MODE);
 		tx_data |= (ST7789V_MADCTL_MY_BOTTOM_TO_TOP | ST7789V_MADCTL_MX_RIGHT_TO_LEFT | ST7789V_MADCTL_MV_REVERSE_MODE);
+#endif
 		x_offset = row_offset;
 		y_offset = col_offset;
 		break;
@@ -330,8 +334,12 @@ static int st7789v_set_orientation(const struct device *dev,
 		break;
 
 	case DISPLAY_ORIENTATION_ROTATED_270:
+#if IS_ENABLED(CONFIG_SHIELD_DONGLE_SCREEN_096)
+		tx_data |= (ST7789V_MADCTL_MX_RIGHT_TO_LEFT | ST7789V_MADCTL_MV_REVERSE_MODE);
+#else
 		//tx_data |= (ST7789V_MADCTL_MX_RIGHT_TO_LEFT | ST7789V_MADCTL_MV_REVERSE_MODE);
 		tx_data |= (ST7789V_MADCTL_MV_REVERSE_MODE);
+#endif
 		x_offset = data->y_offset;
 		y_offset = data->x_offset;
 		break;
