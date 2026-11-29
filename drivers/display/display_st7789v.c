@@ -126,32 +126,8 @@ static int st7789v_blanking_on(const struct device *dev)
 	return st7789v_transmit(dev, ST7789V_CMD_DISP_OFF, NULL, 0);
 }
 
-//static int st7789v_blanking_off(const struct device *dev)
-//{
-//	return st7789v_transmit(dev, ST7789V_CMD_DISP_ON, NULL, 0);
-//}
-
-static int st7789v_write(const struct device *dev, const uint16_t x, const uint16_t y,
-			 const struct display_buffer_descriptor *desc, const void *buf);
-static void st7789v_get_capabilities(const struct device *dev,
-				     struct display_capabilities *capabilities);
 static int st7789v_blanking_off(const struct device *dev)
 {
-	struct display_capabilities caps;
-	st7789v_get_capabilities(dev, &caps);
-
-	static uint8_t zero_buf[240 * 2] = {0};
-	struct display_buffer_descriptor desc = {
-		.buf_size = sizeof(zero_buf),
-		.width = caps.x_resolution,
-		.height = 1,
-		.pitch = caps.x_resolution,
-	};
-
-	for (uint16_t y = 0; y < caps.y_resolution; y++) {
-		st7789v_write(dev, 0, y, &desc, zero_buf);
-	}
-
 	return st7789v_transmit(dev, ST7789V_CMD_DISP_ON, NULL, 0);
 }
 
