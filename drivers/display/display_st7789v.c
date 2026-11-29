@@ -138,7 +138,8 @@ static int st7789v_set_mem_area(const struct device *dev, const uint16_t x,
 	uint16_t spi_data[2];
 
 	uint16_t ram_x = x + data->x_offset;
-	uint16_t ram_y = y + data->y_offset;
+	//uint16_t ram_y = y + data->y_offset;
+	uint16_t ram_y = y;
 
 	int ret;
 
