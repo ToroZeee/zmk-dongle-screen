@@ -126,8 +126,27 @@ static int st7789v_blanking_on(const struct device *dev)
 	return st7789v_transmit(dev, ST7789V_CMD_DISP_OFF, NULL, 0);
 }
 
+//static int st7789v_blanking_off(const struct device *dev)
+//{
+//	return st7789v_transmit(dev, ST7789V_CMD_DISP_ON, NULL, 0);
+//}
 static int st7789v_blanking_off(const struct device *dev)
 {
+	struct display_capabilities caps;
+	st7789v_get_capabilities(dev, &caps);
+
+	static uint8_t zero_buf[240 * 2] = {0};
+	struct display_buffer_descriptor desc = {
+		.buf_size = sizeof(zero_buf),
+		.width = caps.x_resolution,
+		.height = 1,
+		.pitch = caps.x_resolution,
+	};
+
+	for (uint16_t y = 0; y < caps.y_resolution; y++) {
+		st7789v_write(dev, 0, y, &desc, zero_buf);
+	}
+
 	return st7789v_transmit(dev, ST7789V_CMD_DISP_ON, NULL, 0);
 }
 
@@ -332,10 +351,8 @@ static int st7789v_set_orientation(const struct device *dev,
 	case DISPLAY_ORIENTATION_ROTATED_270:
 		//tx_data |= (ST7789V_MADCTL_MX_RIGHT_TO_LEFT | ST7789V_MADCTL_MV_REVERSE_MODE);
 		tx_data |= (ST7789V_MADCTL_MV_REVERSE_MODE);
-		//x_offset = data->y_offset;
-		//y_offset = data->x_offset;
-		x_offset = 40;
-		y_offset = 52;
+		x_offset = data->y_offset;
+		y_offset = data->x_offset;
 		break;
 
 	default:
