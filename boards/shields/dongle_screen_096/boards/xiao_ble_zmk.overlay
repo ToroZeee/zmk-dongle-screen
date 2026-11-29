@@ -69,7 +69,7 @@
            reg = <0>;
            mipi-max-frequency = <10000000>;
            mipi-mode = "MIPI_DBI_MODE_SPI_4WIRE";
-           inversion-off;
+           inversion-on;
            width = <80>;
            height = <160>;
            x-offset = <0>;
