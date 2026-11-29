@@ -44,7 +44,6 @@ lv_obj_t *zmk_display_status_screen()
     lv_obj_set_style_bg_color(screen, lv_color_hex(0x000000), LV_PART_MAIN);
     //lv_obj_set_style_bg_opa(screen, 255, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(screen, LV_OPA_COVER, LV_PART_MAIN);
-    lv_obj_set_size(screen, LV_PCT(100), LV_PCT(100));
 
     lv_style_init(&global_style);
     // lv_style_set_text_font(&global_style, &lv_font_unscii_8); // ToDo: Font is not recognized
