@@ -130,6 +130,11 @@ static int st7789v_blanking_on(const struct device *dev)
 //{
 //	return st7789v_transmit(dev, ST7789V_CMD_DISP_ON, NULL, 0);
 //}
+
+static int st7789v_write(const struct device *dev, const uint16_t x, const uint16_t y,
+			 const struct display_buffer_descriptor *desc, const void *buf);
+static void st7789v_get_capabilities(const struct device *dev,
+				     struct display_capabilities *capabilities);
 static int st7789v_blanking_off(const struct device *dev)
 {
 	struct display_capabilities caps;
