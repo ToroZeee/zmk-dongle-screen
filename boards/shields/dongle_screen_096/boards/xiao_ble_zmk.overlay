@@ -73,7 +73,7 @@
            width = <80>;
            height = <160>;
            x-offset = <26>;
-           y-offset = <1>;
+           y-offset = <0>;
            vcom = <0x19>;
            gctrl = <0x35>;
            vrhs = <0x12>;
