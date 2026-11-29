@@ -333,7 +333,8 @@ static int st7789v_set_orientation(const struct device *dev,
 		//tx_data |= (ST7789V_MADCTL_MX_RIGHT_TO_LEFT | ST7789V_MADCTL_MV_REVERSE_MODE);
 		tx_data |= (ST7789V_MADCTL_MV_REVERSE_MODE);
 		x_offset = data->y_offset;
-		y_offset = data->x_offset;
+		//y_offset = data->x_offset;
+		y_offset = 20;
 		break;
 
 	default:
