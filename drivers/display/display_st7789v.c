@@ -332,9 +332,10 @@ static int st7789v_set_orientation(const struct device *dev,
 	case DISPLAY_ORIENTATION_ROTATED_270:
 		//tx_data |= (ST7789V_MADCTL_MX_RIGHT_TO_LEFT | ST7789V_MADCTL_MV_REVERSE_MODE);
 		tx_data |= (ST7789V_MADCTL_MV_REVERSE_MODE);
-		x_offset = data->y_offset;
+		//x_offset = data->y_offset;
 		//y_offset = data->x_offset;
-		y_offset = 20;
+		x_offset = 40;
+		y_offset = 52;
 		break;
 
 	default:
