@@ -1,79 +1,76 @@
 / {
-   chosen {
-      zephyr,display = &st7789;
-   };
-
    pwmleds {
       compatible = "pwm-leds";
       disp_bl: pwm_led_1 {
           pwms = <&pwm1 0 PWM_MSEC(1) PWM_POLARITY_NORMAL>;
       };
-   };
+  };
+};
 
-   aliases {
-      backlight = &disp_bl;
-   };
+&spi2 {
+   status = "disabled";
 };
 
 &pinctrl {
-   xiao_spi_default: xiao_spi_default {
-      group1 {
-         psels = <NRF_PSEL(SPIM_SCK, 1, 13)>,
-                 <NRF_PSEL(SPIM_MOSI, 1, 15)>;
-      };
-   };
+   spi3_default: spi3_default {
+		group1 {
+			psels = <NRF_PSEL(SPIM_SCK, 1, 13)>,
+				<NRF_PSEL(SPIM_MOSI, 1, 15)>,
+				<NRF_PSEL(SPIM_MISO, 1, 10)>;
+		};
+	};
 
-   xiao_spi_sleep: xiao_spi_sleep {
-      group1 {
-         psels = <NRF_PSEL(SPIM_SCK, 1, 13)>,
-                 <NRF_PSEL(SPIM_MOSI, 1, 15)>;
-         low-power-enable;
-      };
-   };
+	spi3_sleep: spi3_sleep {
+		group1 {
+			psels = <NRF_PSEL(SPIM_SCK, 1, 13)>,
+				<NRF_PSEL(SPIM_MOSI, 1, 15)>,
+				<NRF_PSEL(SPIM_MISO, 1, 10)>;
+			low-power-enable;
+		};
+	};
 
    pwm1_default: pwm1_default {
       group1 {
-         psels = <NRF_PSEL(PWM_OUT0, 1, 5)>;
+         psels = <NRF_PSEL(PWM_OUT0, 1, 11)>;
          nordic,invert;
       };
    };
 
    pwm1_sleep: pwm1_sleep {
       group1 {
-         psels = <NRF_PSEL(PWM_OUT0, 1, 5)>;
+         psels = <NRF_PSEL(PWM_OUT0, 1, 11)>;
          low-power-enable;
       };
    };
 };
 
-&xiao_spi {
+disp_spi: &spi3 {
    status = "okay";
-   pinctrl-0 = <&xiao_spi_default>;
-   pinctrl-1 = <&xiao_spi_sleep>;
-   pinctrl-names = "default", "sleep";
-   cs-gpios = <&xiao_d 2 GPIO_ACTIVE_LOW>;
+   pinctrl-0 = <&spi3_default>;
+	pinctrl-1 = <&spi3_sleep>;
+	pinctrl-names = "default", "sleep";
+   cs-gpios = <&xiao_d 9 GPIO_ACTIVE_LOW>;
 };
 
 / {
    mipi_dbi {
        compatible = "zephyr,mipi-dbi-spi";
-       spi-dev = <&xiao_spi>;
-       dc-gpios = <&gpio0 29 GPIO_ACTIVE_HIGH>;
-       reset-gpios = <&gpio1 3 GPIO_ACTIVE_LOW>;
+       spi-dev = <&spi3>;
+       dc-gpios = <&xiao_d 7 GPIO_ACTIVE_HIGH>;
+       reset-gpios = <&xiao_d 3 GPIO_ACTIVE_LOW>;
        write-only;
        #address-cells = <1>;
        #size-cells = <0>;
 
        st7789: st7789v@0 {
            compatible = "sitronix,st7789v";
-           reg = <0>;
-           mipi-max-frequency = <10000000>;
+           mipi-max-frequency = <30000000>;
            mipi-mode = "MIPI_DBI_MODE_SPI_4WIRE";
-           inversion-off;
-           width = <172>;
-           height = <320>;
-           x-offset = <34>;
-           y-offset = <0>;
+           reg = <0>;
+           width = <240>;
+           height = <280>;
+           x-offset = <0>;
+           y-offset = <20>;
            vcom = <0x19>;
            gctrl = <0x35>;
            vrhs = <0x12>;
@@ -93,18 +90,20 @@
    };
 };
 
-/* 環境光センサーは未搭載のため無効化 */
 &i2c1 {
-   status = "disabled";
+   status = "okay";
+
+   apds9960: apds9960@39 {
+       compatible = "avago,apds9960";
+       status = "okay";
+       reg = <0x39>;
+       int-gpios = <&xiao_d 2 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+   };
 };
 
 &pwm1 {
-   status = "okay";
-   pinctrl-0 = <&pwm1_default>;
-   pinctrl-1 = <&pwm1_sleep>;
-   pinctrl-names = "default", "sleep";
- };
-
-&uicr {
-   nfct-pins-as-gpios;
+  status = "okay";
+  pinctrl-0 = <&pwm1_default>;
+  pinctrl-1 = <&pwm1_sleep>;
+  pinctrl-names = "default", "sleep";
 };
