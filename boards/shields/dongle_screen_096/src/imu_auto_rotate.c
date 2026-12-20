@@ -13,10 +13,11 @@ static K_WORK_DELAYABLE_DEFINE(imu_rotate_work, imu_rotate_work_handler);
 
 static void imu_rotate_work_handler(struct k_work *work) {
     const struct device *imu_dev = device_get_binding(DT_NODE_FULL_NAME(DT_INST(0, st_lsm6dsl)));
-    const struct device *disp_dev = DEVICE_DT_GET(DT_CHOSEN(zephyr_display));
+    const struct device *disp_dev = device_get_binding(DT_NODE_FULL_NAME(DT_CHOSEN(zephyr_display)));
     struct sensor_value accel[3];
 
-    if (imu_dev != NULL && device_is_ready(imu_dev) && device_is_ready(disp_dev)) {
+    if (imu_dev != NULL && disp_dev != NULL &&
+        device_is_ready(imu_dev) && device_is_ready(disp_dev)) {
         if (sensor_sample_fetch(imu_dev) == 0 &&
             sensor_channel_get(imu_dev, SENSOR_CHAN_ACCEL_XYZ, accel) == 0) {
             
