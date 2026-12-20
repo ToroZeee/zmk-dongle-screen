@@ -4,7 +4,7 @@
 #include <zephyr/drivers/display.h>
 #include <lvgl.h>
 
-#if DT_HAS_COMPAT_STATUS_OKAY(st_lsm6dsl) && IS_ENABLED(CONFIG_DONGLE_SCREEN_HORIZONTAL)
+#if IS_ENABLED(CONFIG_LSM6DSL) && DT_HAS_COMPAT_STATUS_OKAY(st_lsm6dsl) && IS_ENABLED(CONFIG_DONGLE_SCREEN_HORIZONTAL)
 
 static int current_flipped = -1;
 
@@ -12,7 +12,7 @@ static void imu_rotate_work_handler(struct k_work *work);
 static K_WORK_DELAYABLE_DEFINE(imu_rotate_work, imu_rotate_work_handler);
 
 static void imu_rotate_work_handler(struct k_work *work) {
-    const struct device *imu_dev = DEVICE_DT_GET_ANY(st_lsm6dsl);
+    const struct device *imu_dev = device_get_binding(DT_NODE_FULL_NAME(DT_INST(0, st_lsm6dsl)));
     const struct device *disp_dev = DEVICE_DT_GET(DT_CHOSEN(zephyr_display));
     struct sensor_value accel[3];
 
