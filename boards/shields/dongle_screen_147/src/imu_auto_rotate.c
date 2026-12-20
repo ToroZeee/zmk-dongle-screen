@@ -18,7 +18,7 @@ static void imu_rotate_work_handler(struct k_work *work) {
             sensor_channel_get(imu_dev, SENSOR_CHAN_ACCEL_XYZ, accel) == 0) {
             
             double ax = sensor_value_to_double(&accel[0]);
-            uint32_t current_reg = nrf_power_gpregret_get(NRF_POWER);
+            uint32_t current_reg = nrf_power_gpregret_get(NRF_POWER, 0);
             uint32_t target_reg = current_reg;
 
             if (ax > 3.0) {
@@ -27,9 +27,9 @@ static void imu_rotate_work_handler(struct k_work *work) {
                 target_reg = 0xA0; /* 通常向き */
             }
 
-            /* 向きが変わった場合のみレジスタに保存して0.1秒でクリーン再起動 */
+            /* 向きが変わった場合のみレジスタに保存してクリーン再起動 */
             if (target_reg != current_reg) {
-                nrf_power_gpregret_set(NRF_POWER, target_reg);
+                nrf_power_gpregret_set(NRF_POWER, 0, target_reg);
                 k_sleep(K_MSEC(50));
                 sys_reboot(SYS_REBOOT_COLD);
             }

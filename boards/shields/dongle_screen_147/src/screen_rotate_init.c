@@ -9,15 +9,16 @@ static int screen_rotate_init(void) {
         return -EIO;
     }
 
-    uint32_t reg = nrf_power_gpregret_get(NRF_POWER);
+    uint32_t reg = nrf_power_gpregret_get(NRF_POWER, 0);
     enum display_orientation ori;
 
 #ifdef CONFIG_DONGLE_SCREEN_HORIZONTAL
     if (reg == 0xA1) {
-        ori = DISPLAY_ORIENTATION_ROTATED_90;
+        ori = DISPLAY_ORIENTATION_ROTATED_90;  /* 180度反転 */
     } else if (reg == 0xA0) {
-        ori = DISPLAY_ORIENTATION_ROTATED_270;
+        ori = DISPLAY_ORIENTATION_ROTATED_270; /* 通常向き */
     } else {
+        /* 初回起動時（GPREGRET未設定時）のデフォルト */
 #ifdef CONFIG_DONGLE_SCREEN_FLIPPED
         ori = DISPLAY_ORIENTATION_ROTATED_90;
 #else
