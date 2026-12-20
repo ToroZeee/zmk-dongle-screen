@@ -14,16 +14,11 @@ static int screen_rotate_init(void) {
 
 #ifdef CONFIG_DONGLE_SCREEN_HORIZONTAL
     if (reg == 0xA1) {
-        ori = DISPLAY_ORIENTATION_ROTATED_90;  /* 180度反転 */
-    } else if (reg == 0xA0) {
-        ori = DISPLAY_ORIENTATION_ROTATED_270; /* 通常向き */
-    } else {
-        /* 初回起動時（GPREGRET未設定時）のデフォルト */
-#ifdef CONFIG_DONGLE_SCREEN_FLIPPED
-        ori = DISPLAY_ORIENTATION_ROTATED_90;
-#else
+        /* 180度反転時（ax > 3.0） */
         ori = DISPLAY_ORIENTATION_ROTATED_270;
-#endif
+    } else {
+        /* 通常向き（reg == 0xA0 または初回起動時 reg == 0） */
+        ori = DISPLAY_ORIENTATION_ROTATED_90;
     }
 #else
     ori = DISPLAY_ORIENTATION_NORMAL;
