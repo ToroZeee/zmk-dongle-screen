@@ -1,30 +1,33 @@
 #include <zephyr/kernel.h>
 #include <zephyr/device.h>
 #include <zephyr/drivers/display.h>
-#include <hal/nrf_power.h>
 
 static int screen_rotate_init(void) {
+    // Set the orientation
     const struct device *display = DEVICE_DT_GET(DT_CHOSEN(zephyr_display));
     if (!device_is_ready(display)) {
         return -EIO;
     }
 
-    uint32_t reg = nrf_power_gpregret_get(NRF_POWER, 0);
-    enum display_orientation ori;
-
 #ifdef CONFIG_DONGLE_SCREEN_HORIZONTAL
-    if (reg == 0xA1) {
-        /* 180度反転時（ax > 3.0） */
-        ori = DISPLAY_ORIENTATION_ROTATED_270;
-    } else {
-        /* 通常向き（reg == 0xA0 または初回起動時 reg == 0） */
-        ori = DISPLAY_ORIENTATION_ROTATED_90;
-    }
+#ifdef CONFIG_DONGLE_SCREEN_FLIPPED
+    int ret = display_set_orientation(display, DISPLAY_ORIENTATION_ROTATED_90);
 #else
-    ori = DISPLAY_ORIENTATION_NORMAL;
+    int ret = display_set_orientation(display, DISPLAY_ORIENTATION_ROTATED_270);
+#endif
+#else
+#ifdef CONFIG_DONGLE_SCREEN_FLIPPED
+    int ret = display_set_orientation(display, DISPLAY_ORIENTATION_NORMAL);
+#else
+    int ret = display_set_orientation(display, DISPLAY_ORIENTATION_ROTATED_180);
+#endif
 #endif
 
-    return display_set_orientation(display, ori);
+    if (ret < 0) {
+        return ret;
+    }
+
+    return 0;
 }
 
 SYS_INIT(screen_rotate_init, APPLICATION, CONFIG_APPLICATION_INIT_PRIORITY);

@@ -1,66 +1,52 @@
 #include <zephyr/kernel.h>
 #include <zephyr/device.h>
 #include <zephyr/drivers/sensor.h>
-#include <zephyr/drivers/display.h>
+#include <zephyr/sys/reboot.h>
+#include <hal/nrf_power.h>
 #include <lvgl.h>
 
 #if IS_ENABLED(CONFIG_LSM6DSL) && DT_HAS_COMPAT_STATUS_OKAY(st_lsm6dsl) && IS_ENABLED(CONFIG_DONGLE_SCREEN_HORIZONTAL)
 
-static int current_flipped = -1;
-
 static void imu_rotate_work_handler(struct k_work *work);
 static K_WORK_DELAYABLE_DEFINE(imu_rotate_work, imu_rotate_work_handler);
 
-/* 画面全体を黒で塗りつぶしてVRAMのゴミを完全に消去する関数 */
-static void clear_display_vram(const struct device *disp_dev) {
-    struct display_capabilities cap;
-    display_get_capabilities(disp_dev, &cap);
-
-    /* 1行分の黒ピクセルバッファ（RGB565: 320px * 2byte = 640byte） */
-    static uint8_t black_line[320 * 2] = {0};
-    struct display_buffer_descriptor desc = {
-        .buf_size = cap.x_resolution * 2,
-        .width = cap.x_resolution,
-        .height = 1,
-        .pitch = cap.x_resolution,
-    };
-
-    for (uint16_t y = 0; y < cap.y_resolution; y++) {
-        display_write(disp_dev, 0, y, &desc, black_line);
-    }
-}
-
 static void imu_rotate_work_handler(struct k_work *work) {
+    uint32_t current_reg = nrf_power_gpregret_get(NRF_POWER, 0);
+    lv_display_t *disp = lv_display_get_default();
+
+    /* 0xA1（反転向き）が記憶されている場合のみ、LVGL側で180度反転を適用 */
+    if (disp != NULL) {
+        lv_display_rotation_t target_rot = (current_reg == 0xA1)
+            ? LV_DISPLAY_ROTATION_180
+            : LV_DISPLAY_ROTATION_0;
+
+        if (lv_display_get_rotation(disp) != target_rot) {
+            lv_display_set_rotation(disp, target_rot);
+            lv_obj_invalidate(lv_scr_act());
+        }
+    }
+
     const struct device *imu_dev = DEVICE_DT_GET_ONE(st_lsm6dsl);
-    const struct device *disp_dev = DEVICE_DT_GET(DT_CHOSEN(zephyr_display));
     struct sensor_value accel[3];
 
-    if (device_is_ready(imu_dev) && device_is_ready(disp_dev)) {
+    if (device_is_ready(imu_dev)) {
         if (sensor_sample_fetch(imu_dev) == 0 &&
             sensor_channel_get(imu_dev, SENSOR_CHAN_ACCEL_XYZ, accel) == 0) {
             
             double ax = sensor_value_to_double(&accel[0]);
+            uint32_t target_reg = current_reg;
 
-            int next_flipped = current_flipped;
             if (ax > 3.0) {
-                next_flipped = 1;
+                target_reg = 0xA1; /* 180度反転 */
             } else if (ax < -3.0) {
-                next_flipped = 0;
+                target_reg = 0xA0; /* 通常向き（screen_rotate_initのまま） */
             }
 
-            if (next_flipped != -1 && next_flipped != current_flipped) {
-                current_flipped = next_flipped;
-                enum display_orientation ori = current_flipped
-                    ? DISPLAY_ORIENTATION_ROTATED_90
-                    : DISPLAY_ORIENTATION_ROTATED_270;
-
-                display_blanking_on(disp_dev);
-                display_set_orientation(disp_dev, ori);
-                /* 新しい向きでVRAM全体を黒で完全にクリア */
-                clear_display_vram(disp_dev);
-                lv_obj_invalidate(lv_scr_act());
-                lv_refr_now(NULL);
-                display_blanking_off(disp_dev);
+            /* 向きが変わった場合のみレジスタに保存してクリーン再起動 */
+            if (target_reg != current_reg) {
+                nrf_power_gpregret_set(NRF_POWER, 0, target_reg);
+                k_sleep(K_MSEC(50));
+                sys_reboot(SYS_REBOOT_COLD);
             }
         }
     }
@@ -76,4 +62,5 @@ static int imu_auto_rotate_init(void) {
 SYS_INIT(imu_auto_rotate_init, APPLICATION, CONFIG_APPLICATION_INIT_PRIORITY);
 
 #endif
+
 
