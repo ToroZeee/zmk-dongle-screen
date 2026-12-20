@@ -20,26 +20,27 @@ static void imu_rotate_work_handler(struct k_work *work) {
         if (sensor_sample_fetch(imu_dev) == 0 &&
             sensor_channel_get(imu_dev, SENSOR_CHAN_ACCEL_XYZ, accel) == 0) {
             
-            /* X軸の加速度を取得（上向き：負の値 / 下向き：正の値） */
+            /* X軸の加速度を取得 */
             double ax = sensor_value_to_double(&accel[0]);
 
             int next_flipped = current_flipped;
             if (ax > 1.5) {
-                /* Xが下方向（180度回転状態） */
                 next_flipped = 1;
             } else if (ax < -1.5) {
-                /* Xが上方向（通常の向き） */
                 next_flipped = 0;
             }
 
             if (next_flipped != -1 && next_flipped != current_flipped) {
                 current_flipped = next_flipped;
+                /* screen_rotate_init.c と同じ定義に合わせる */
                 enum display_orientation ori = current_flipped
-                    ? DISPLAY_ORIENTATION_ROTATED_270
-                    : DISPLAY_ORIENTATION_ROTATED_90;
+                    ? DISPLAY_ORIENTATION_ROTATED_90
+                    : DISPLAY_ORIENTATION_ROTATED_270;
 
-                display_set_orientation(disp_dev, ori);
-                lv_obj_invalidate(lv_scr_act());
+                if (display_set_orientation(disp_dev, ori) == 0) {
+                    lv_obj_invalidate(lv_scr_act());
+                    lv_refr_now(NULL);
+                }
             }
         }
     }
