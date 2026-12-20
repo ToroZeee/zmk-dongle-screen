@@ -93,11 +93,6 @@
    };
 };
 
-/* 環境光センサーは未搭載のため無効化 */
-&i2c1 {
-   status = "disabled";
-};
-
 &pwm1 {
    status = "okay";
    pinctrl-0 = <&pwm1_default>;
