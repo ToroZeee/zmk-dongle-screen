@@ -1,7 +1,6 @@
 #include <zephyr/kernel.h>
 #include <zephyr/device.h>
 #include <zephyr/drivers/sensor.h>
-#include <zephyr/drivers/display.h>
 #include <lvgl.h>
 
 #if IS_ENABLED(CONFIG_LSM6DSL) && DT_HAS_COMPAT_STATUS_OKAY(st_lsm6dsl) && IS_ENABLED(CONFIG_DONGLE_SCREEN_HORIZONTAL)
@@ -13,14 +12,12 @@ static K_WORK_DELAYABLE_DEFINE(imu_rotate_work, imu_rotate_work_handler);
 
 static void imu_rotate_work_handler(struct k_work *work) {
     const struct device *imu_dev = DEVICE_DT_GET_ONE(st_lsm6dsl);
-    const struct device *disp_dev = DEVICE_DT_GET(DT_CHOSEN(zephyr_display));
     struct sensor_value accel[3];
 
-    if (device_is_ready(imu_dev) && device_is_ready(disp_dev)) {
+    if (device_is_ready(imu_dev)) {
         if (sensor_sample_fetch(imu_dev) == 0 &&
             sensor_channel_get(imu_dev, SENSOR_CHAN_ACCEL_XYZ, accel) == 0) {
             
-            /* X軸の加速度を取得 */
             double ax = sensor_value_to_double(&accel[0]);
 
             int next_flipped = current_flipped;
@@ -32,14 +29,11 @@ static void imu_rotate_work_handler(struct k_work *work) {
 
             if (next_flipped != -1 && next_flipped != current_flipped) {
                 current_flipped = next_flipped;
-                /* screen_rotate_init.c と同じ定義に合わせる */
-                enum display_orientation ori = current_flipped
-                    ? DISPLAY_ORIENTATION_ROTATED_90
-                    : DISPLAY_ORIENTATION_ROTATED_270;
-
-                if (display_set_orientation(disp_dev, ori) == 0) {
+                lv_display_t *disp = lv_display_get_default();
+                if (disp != NULL) {
+                    /* ハードウェアではなくLVGL側で180度反転させる（オフセットズレ防止） */
+                    lv_display_set_rotation(disp, current_flipped ? LV_DISPLAY_ROTATION_180 : LV_DISPLAY_ROTATION_0);
                     lv_obj_invalidate(lv_scr_act());
-                    lv_refr_now(NULL);
                 }
             }
         }
