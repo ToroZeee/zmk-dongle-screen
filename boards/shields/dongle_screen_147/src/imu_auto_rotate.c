@@ -27,8 +27,8 @@ static void st7789_set_hw_flip(bool flipped) {
         return;
     }
 
-    /* 上下ミラー反転を修正（通常時: 0xA0 / 180度回転時: 0x60） */
-    uint8_t val = flipped ? 0x60 : 0xA0;
+    /* 上下・左右のミラー反転をすべて解消（通常時: 0xE0 / 180度回転時: 0x20） */
+    uint8_t val = flipped ? 0x20 : 0xE0;
     mipi_dbi_command_write(mipi_dev, &dbi_cfg, 0x36, &val, 1);
 }
 
