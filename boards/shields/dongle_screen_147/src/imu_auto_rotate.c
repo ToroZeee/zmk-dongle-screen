@@ -31,16 +31,16 @@ static void imu_enable_wakeup_interrupt(void) {
         return;
     }
 
-    /* 1. TAP_CFG (0x58): 割り込み有効(0x80) + 重力除去ハイパスフィルタ有効(0x10) = 0x90 */
+    /* 1. TAP_CFG (0x58): 割り込み有効(0x80) + 重力除去フィルタ(0x10) + 非ラッチパルスモード(LIR=0) = 0x90 */
     i2c_reg_write_byte_dt(&imu_i2c, 0x58, 0x90);
 
-    /* 2. WAKE_UP_THS (0x5B): 振動感度しきい値 (0x02 = 軽い振動 / 鈍感にするなら 0x04) */
-    i2c_reg_write_byte_dt(&imu_i2c, 0x5B, 0x02);
+    /* 2. WAKE_UP_THS (0x5B): 感度しきい値 (0x01 = 最も敏感な31.25mgでテスト) */
+    i2c_reg_write_byte_dt(&imu_i2c, 0x5B, 0x01);
 
-    /* 3. WAKE_UP_DUR (0x5C): 継続時間 0 (即座に反応) */
+    /* 3. WAKE_UP_DUR (0x5C): 継続時間 0 */
     i2c_reg_write_byte_dt(&imu_i2c, 0x5C, 0x00);
 
-    /* 4. MD1_CFG (0x5E): Wake-up イベントを INT1 ピン (D14 = P1.00) に出力 (0x20) */
+    /* 4. MD1_CFG (0x5E): Wake-up イベントを INT1 ピンへ出力 (0x20) */
     i2c_reg_write_byte_dt(&imu_i2c, 0x5E, 0x20);
 
     imu_wakeup_configured = true;
