@@ -5,6 +5,7 @@
 #include <lvgl.h>
 #include <math.h>
 #include <zmk/activity.h>
+#include <zmk/events/activity_state_changed.h>
 
 #if IS_ENABLED(CONFIG_LSM6DSL) && DT_HAS_COMPAT_STATUS_OKAY(st_lsm6dsl) && IS_ENABLED(CONFIG_DONGLE_SCREEN_HORIZONTAL)
 
@@ -47,13 +48,14 @@ static void imu_rotate_work_handler(struct k_work *work) {
             double ay = sensor_value_to_double(&accel[1]);
             double az = sensor_value_to_double(&accel[2]);
 
-            /* 1. 振動検知（前回値との加速度変化量で判定し、スリープ中なら復帰させる） */
+            /* 1. 振動検知（前回値との加速度変化量で判定し、スリープ中なら復帰イベントを発行） */
             if (has_prev) {
                 double diff = fabs(ax - prev_ax) + fabs(ay - prev_ay) + fabs(az - prev_az);
-                /* しきい値 2.0 m/s^2 以上の振動・タップを検知（敏感すぎる場合は 3.5 に上げる） */
                 if (diff > 2.0) {
                     if (zmk_activity_get_state() != ZMK_ACTIVITY_ACTIVE) {
-                        zmk_activity_set_state(ZMK_ACTIVITY_ACTIVE);
+                        raise_zmk_activity_state_changed((struct zmk_activity_state_changed){
+                            .state = ZMK_ACTIVITY_ACTIVE
+                        });
                     }
                 }
             }
@@ -78,7 +80,6 @@ static void imu_rotate_work_handler(struct k_work *work) {
         }
     }
 
-    /* 250msごとに監視（タップや振動を逃さず、CPU負荷も極小） */
     k_work_schedule(&imu_rotate_work, K_MSEC(250));
 }
 
