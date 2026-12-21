@@ -31,10 +31,21 @@ static void imu_rotate_work_handler(struct k_work *work) {
                 lv_obj_t *scr = lv_scr_act();
                 if (scr != NULL) {
                     current_flipped = next_flipped;
-                    /* 画面の中心（50%, 50%）を軸に 180度（1800）回転させる */
-                    lv_obj_set_style_transform_pivot_x(scr, lv_pct(50), 0);
-                    lv_obj_set_style_transform_pivot_y(scr, lv_pct(50), 0);
-                    lv_obj_set_style_transform_rotation(scr, current_flipped ? 1800 : 0, 0);
+                    uint32_t child_cnt = lv_obj_get_child_count(scr);
+                    int32_t w = lv_obj_get_width(scr);
+                    int32_t h = lv_obj_get_height(scr);
+
+                    for (uint32_t i = 0; i < child_cnt; i++) {
+                        lv_obj_t *child = lv_obj_get_child(scr, i);
+                        if (child != NULL) {
+                            /* 各子要素の現在位置から見た「画面全体の中央」を回転軸に設定 */
+                            int32_t cx = (w / 2) - lv_obj_get_x(child);
+                            int32_t cy = (h / 2) - lv_obj_get_y(child);
+                            lv_obj_set_style_transform_pivot_x(child, cx, 0);
+                            lv_obj_set_style_transform_pivot_y(child, cy, 0);
+                            lv_obj_set_style_transform_rotation(child, current_flipped ? 1800 : 0, 0);
+                        }
+                    }
                     lv_obj_invalidate(scr);
                 }
             }
