@@ -20,40 +20,47 @@ static const struct mipi_dbi_config dbi_cfg = MIPI_DBI_CONFIG_DT(
 static const struct i2c_dt_spec imu_i2c = I2C_DT_SPEC_GET(IMU_NODE);
 
 static int current_flipped = -1;
+static bool imu_wakeup_configured = false;
 
 static void imu_rotate_work_handler(struct k_work *work);
 static K_WORK_DELAYABLE_DEFINE(imu_rotate_work, imu_rotate_work_handler);
 
 /* LSM6DS3TR-C のハードウェア振動検知（Wake-up）を INT1 ピンへ出力する設定 */
 static void imu_enable_wakeup_interrupt(void) {
-    if (!i2c_is_ready_dt(&imu_i2c)) {
+    if (imu_wakeup_configured || !i2c_is_ready_dt(&imu_i2c)) {
         return;
     }
 
-    /* 1. TAP_CFG (0x58): 基本割り込み機能を有効化 (INTERRUPTS_ENABLE = 0x80) */
-    i2c_reg_write_byte_dt(&imu_i2c, 0x58, 0x80);
+    /* 1. TAP_CFG (0x58): 割り込み有効(0x80) + 重力除去ハイパスフィルタ有効(0x10) = 0x90 */
+    i2c_reg_write_byte_dt(&imu_i2c, 0x58, 0x90);
 
-    /* 2. WAKE_UP_THS (0x5B): 振動の感度しきい値 (0x02 = 約62.5mgの軽い振動で反応) */
-    /*    ※敏感すぎる場合は 0x03 や 0x04 に上げると鈍感になります */
+    /* 2. WAKE_UP_THS (0x5B): 振動感度しきい値 (0x02 = 軽い振動 / 鈍感にするなら 0x04) */
     i2c_reg_write_byte_dt(&imu_i2c, 0x5B, 0x02);
 
     /* 3. WAKE_UP_DUR (0x5C): 継続時間 0 (即座に反応) */
     i2c_reg_write_byte_dt(&imu_i2c, 0x5C, 0x00);
 
-    /* 4. MD1_CFG (0x5E): Wake-up イベントを INT1 ピン (D14 = P1.14) にルーティング (0x20) */
+    /* 4. MD1_CFG (0x5E): Wake-up イベントを INT1 ピン (D14 = P1.00) に出力 (0x20) */
     i2c_reg_write_byte_dt(&imu_i2c, 0x5E, 0x20);
+
+    imu_wakeup_configured = true;
 }
 
+/* MIPI DBI 経由で液晶コントローラの MADCTL (0x36) レジスタを直接書き換える */
 static void st7789_set_hw_flip(bool flipped) {
     if (!device_is_ready(mipi_dev)) {
         return;
     }
 
+    /* 正像（ミラーなし）のまま通常時と180度回転時の向きを一致させる */
     uint8_t val = flipped ? 0xE0 : 0x20;
     mipi_dbi_command_write(mipi_dev, &dbi_cfg, 0x36, &val, 1);
 }
 
 static void imu_rotate_work_handler(struct k_work *work) {
+    /* Zephyrドライバの初期化完了後に一度だけWake-up割り込みレジスタを書き込む */
+    imu_enable_wakeup_interrupt();
+
     const struct device *imu_dev = DEVICE_DT_GET_ONE(st_lsm6dsl);
     struct sensor_value accel[3];
 
@@ -65,9 +72,9 @@ static void imu_rotate_work_handler(struct k_work *work) {
 
             int next_flipped = current_flipped;
             if (ax > 3.0) {
-                next_flipped = 1;
+                next_flipped = 1; /* 180度反転 */
             } else if (ax < -3.0) {
-                next_flipped = 0;
+                next_flipped = 0; /* 通常向き */
             }
 
             if (next_flipped != -1 && next_flipped != current_flipped) {
@@ -82,7 +89,7 @@ static void imu_rotate_work_handler(struct k_work *work) {
 }
 
 static int imu_auto_rotate_init(void) {
-    imu_enable_wakeup_interrupt();
+    /* 起動時の screen_rotate_init とセンサー初期化完了後に監視を開始 */
     k_work_schedule(&imu_rotate_work, K_SECONDS(1));
     return 0;
 }
