@@ -1,14 +1,46 @@
 #include <zephyr/kernel.h>
 #include <zephyr/device.h>
 #include <zephyr/drivers/sensor.h>
+#include <zephyr/drivers/spi.h>
+#include <zephyr/drivers/gpio.h>
 #include <lvgl.h>
 
 #if IS_ENABLED(CONFIG_LSM6DSL) && DT_HAS_COMPAT_STATUS_OKAY(st_lsm6dsl) && IS_ENABLED(CONFIG_DONGLE_SCREEN_HORIZONTAL)
+
+#define ST7789_NODE DT_CHOSEN(zephyr_display)
+
+static const struct spi_dt_spec lcd_spi = SPI_DT_SPEC_GET(ST7789_NODE, SPI_WORD_SET(8), 0);
+static const struct gpio_dt_spec lcd_dc = GPIO_DT_SPEC_GET(ST7789_NODE, cmd_data_gpios);
 
 static int current_flipped = -1;
 
 static void imu_rotate_work_handler(struct k_work *work);
 static K_WORK_DELAYABLE_DEFINE(imu_rotate_work, imu_rotate_work_handler);
+
+/* ST7789V の MADCTL (0x36) レジスタを直接書き換えてハードウェアで180度反転 */
+static void st7789_set_hw_flip(bool flipped) {
+    if (!spi_is_ready_dt(&lcd_spi) || !gpio_is_ready_dt(&lcd_dc)) {
+        return;
+    }
+
+    uint8_t cmd = 0x36; /* MADCTL コマンド */
+    /* 横長（MV=0x20）を維持したまま、通常(MX=0x40) と 180度反転(MY=0x80) を切り替え */
+    uint8_t val = flipped ? 0xA0 : 0x60;
+
+    struct spi_buf tx_cmd = { .buf = &cmd, .len = 1 };
+    struct spi_buf_set tx_cmd_set = { .buffers = &tx_cmd, .count = 1 };
+
+    struct spi_buf tx_val = { .buf = &val, .len = 1 };
+    struct spi_buf_set tx_val_set = { .buffers = &tx_val, .count = 1 };
+
+    /* コマンド送信 (DC = 0) */
+    gpio_pin_set_dt(&lcd_dc, 0);
+    spi_write_dt(&lcd_spi, &tx_cmd_set);
+
+    /* パラメータ送信 (DC = 1) */
+    gpio_pin_set_dt(&lcd_dc, 1);
+    spi_write_dt(&lcd_spi, &tx_val_set);
+}
 
 static void imu_rotate_work_handler(struct k_work *work) {
     const struct device *imu_dev = DEVICE_DT_GET_ONE(st_lsm6dsl);
@@ -28,26 +60,9 @@ static void imu_rotate_work_handler(struct k_work *work) {
             }
 
             if (next_flipped != -1 && next_flipped != current_flipped) {
-                lv_obj_t *scr = lv_scr_act();
-                if (scr != NULL) {
-                    current_flipped = next_flipped;
-                    uint32_t child_cnt = lv_obj_get_child_count(scr);
-                    int32_t w = lv_obj_get_width(scr);
-                    int32_t h = lv_obj_get_height(scr);
-
-                    for (uint32_t i = 0; i < child_cnt; i++) {
-                        lv_obj_t *child = lv_obj_get_child(scr, i);
-                        if (child != NULL) {
-                            /* 各子要素の現在位置から見た「画面全体の中央」を回転軸に設定 */
-                            int32_t cx = (w / 2) - lv_obj_get_x(child);
-                            int32_t cy = (h / 2) - lv_obj_get_y(child);
-                            lv_obj_set_style_transform_pivot_x(child, cx, 0);
-                            lv_obj_set_style_transform_pivot_y(child, cy, 0);
-                            lv_obj_set_style_transform_rotation(child, current_flipped ? 1800 : 0, 0);
-                        }
-                    }
-                    lv_obj_invalidate(scr);
-                }
+                current_flipped = next_flipped;
+                st7789_set_hw_flip(current_flipped == 1);
+                lv_obj_invalidate(lv_scr_act());
             }
         }
     }
@@ -56,7 +71,8 @@ static void imu_rotate_work_handler(struct k_work *work) {
 }
 
 static int imu_auto_rotate_init(void) {
-    k_work_schedule(&imu_rotate_work, K_MSEC(500));
+    /* 起動時の screen_rotate_init の完了後に監視を開始 */
+    k_work_schedule(&imu_rotate_work, K_SECONDS(1));
     return 0;
 }
 
