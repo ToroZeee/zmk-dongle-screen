@@ -21,14 +21,14 @@ static int current_flipped = -1;
 static void imu_rotate_work_handler(struct k_work *work);
 static K_WORK_DELAYABLE_DEFINE(imu_rotate_work, imu_rotate_work_handler);
 
-/* MIPI DBI 経由で ST7789V の MADCTL (0x36) レジスタを直接書き換える */
+/* MIPI DBI 経由で液晶コントローラの MADCTL (0x36) レジスタを直接書き換える */
 static void st7789_set_hw_flip(bool flipped) {
     if (!device_is_ready(mipi_dev)) {
         return;
     }
 
-    /* 上下・左右のミラー反転をすべて解消（通常時: 0xE0 / 180度回転時: 0x20） */
-    uint8_t val = flipped ? 0x20 : 0xE0;
+    /* 正像（ミラーなし）のまま通常時と180度回転時の向きを一致させる */
+    uint8_t val = flipped ? 0xE0 : 0x20;
     mipi_dbi_command_write(mipi_dev, &dbi_cfg, 0x36, &val, 1);
 }
 
